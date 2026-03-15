@@ -1,0 +1,72 @@
+local BIND_KEY = Enum.KeyCode.P -- Кнопка для камеры (3-е лицо)
+local CLICK_KEY = Enum.KeyCode.V -- Кнопка для автокликера (вырваться из рук)
+local MAX_ZOOM = 100 -- На сколько можно отдалить камеру
+
+local Player = game.Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("RunService")
+local VIM = game:GetService("VirtualInputManager")
+
+local ThirdPerson = false
+local Clicking = false
+
+-- Функция переключения камеры
+local function ToggleCamera()
+    ThirdPerson = not ThirdPerson
+    if ThirdPerson then
+        Player.CameraMode = Enum.CameraMode.Classic
+        Player.CameraMaxZoomDistance = MAX_ZOOM
+        Player.CameraMinZoomDistance = 10 -- Принудительно выталкиваем камеру из головы
+        task.wait(0.1)
+        Player.CameraMinZoomDistance = 0.5
+        print("3rd Person: ON")
+    else
+        Player.CameraMode = Enum.CameraMode.LockFirstPerson
+        print("3rd Person: OFF")
+    end
+end
+
+-- Обработка нажатий
+UIS.InputBegan:Connect(function(input, gpe)
+    if gpe then return end -- Игнорируем, если открыт чат
+    
+    -- Переключение камеры на P
+    if input.KeyCode == BIND_KEY then
+        ToggleCamera()
+        
+    -- Автокликер на зажатую V
+    elseif input.KeyCode == CLICK_KEY then
+        Clicking = true
+        task.spawn(function()
+            while Clicking do
+                VIM:SendMouseButtonEvent(0, 0, 0, true, game, 1)
+                task.wait(0.01)
+                VIM:SendMouseButtonEvent(0, 0, 0, false, game, 1)
+                task.wait(0.01)
+            end
+        end)
+    end
+end)
+
+-- Остановка кликера при отпускании клавиши
+UIS.InputEnded:Connect(function(input)
+    if input.KeyCode == CLICK_KEY then
+        Clicking = false
+    end
+end)
+
+-- Принудительное удержание режима камеры каждый кадр
+RS.RenderStepped:Connect(function()
+    if ThirdPerson and Player.CameraMode ~= Enum.CameraMode.Classic then
+        Player.CameraMode = Enum.CameraMode.Classic
+    end
+end)
+
+-- Anti-AFK (чтобы не кикнуло за бездействие)
+Player.Idled:Connect(function()
+    VIM:SendKeyEvent(true, Enum.KeyCode.Space, false, game)
+    task.wait(0.2)
+    VIM:SendKeyEvent(false, Enum.KeyCode.Space, false, game)
+end)
+
+print("Скрипт загружен! [P] - Камера | [V] - Кликер (зажать)")
