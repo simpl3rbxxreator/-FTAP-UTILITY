@@ -70,3 +70,4 @@ Player.Idled:Connect(function()
 end)
 
 print("Скрипт загружен! [P] - Камера | [V] - Кликер (зажать)")
+game.Workspace.CurrentCamera.FieldOfView = 120
